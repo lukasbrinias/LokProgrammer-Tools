@@ -10,6 +10,7 @@ This project is not affiliated with or endorsed by ESU. _LokProgrammer_ and _Lok
 | --- | --- |
 | [`docs/`](docs/) | How to use the tools, how it works, the protocol and what is still unknown |
 | [`exchanges/`](exchanges/) | The tests: what is sent and answered, byte by byte |
+| [`libraries/c/`](libraries/c/README.md) | The protocol as a C library, for _Windows_ and _Linux_ |
 | [`scripts/`](scripts/) | The reference implementation of the protocol, a PowerShell module |
 | [`tools/`](tools/) | Commands: CVs, driving and switching |
 
@@ -22,7 +23,7 @@ This project is not affiliated with or endorsed by ESU. _LokProgrammer_ and _Lok
 
 ## Installation
 
-1. **Get the files.** On the [project's page](https://github.com/lukasbrinias/lokprogrammer-tools) choose _Code_, then _Download ZIP_, and unzip it where you like. With Git, `git clone https://github.com/lukasbrinias/lokprogrammer-tools.git` does the same.
+1. **Get the files.** On the [project's page](https://github.com/lukasbrinias/LokProgrammer-Tools) choose _Code_, then _Download ZIP_, and unzip it where you like. With Git, `git clone https://github.com/lukasbrinias/LokProgrammer-Tools.git` does the same.
 
 2. **Open PowerShell in that folder.** In Explorer, open the folder, click the address bar, type `powershell` and press Enter.
 
@@ -81,4 +82,4 @@ Reports from other firmware versions and decoders are welcome.
 
 ## License
 
-The code is licensed under the [GNU General Public License v3.0](LICENSE). The documentation in [`docs/`](docs/) is licensed under [Creative Commons Attribution 4.0 International](docs/LICENSE).
+The [C library](libraries/c/README.md) and the exchange files (`exchanges/**/*.txt`) are licensed under the [MIT License](libraries/c/LICENSE), all other code under the [GNU General Public License v3.0](LICENSE). The documentation in [`docs/`](docs/) is licensed under [Creative Commons Attribution 4.0 International](docs/LICENSE).

@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # Starting a session: procedures.md, section 5.
-source written
+source derived
 
 # Nothing owed.
 request open

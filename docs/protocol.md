@@ -101,6 +101,10 @@ A frame carries no checksum of its own. Some payloads carry one: a DCC packet en
 
 > On a decoder, reads of CV 128, 129 and 130, whose CV byte is `7F`, `80` and `81`, and verifies whose DCC checksum was `7F`, `80` or `81` were answered correctly: each bit acknowledged in exactly one of its two values, each verify byte acknowledged.
 
+A frame without its end takes in the next one, start and all: the device answers neither and handles the frame after that as usual. If a write fails partway, the first command after it is therefore lost.
+
+> Half a query, `7F 7F 01 11 02`, then 1,5 s later a track off, `7F 7F 01 12 10 00 00 00 00 81`: no answer. The same off again, numbered `13`, was answered. The same in 3 of 3 rounds.
+
 Nothing tells the host when to stop sending. The device buffers about 13 frames and handles them in order; each reply means a frame has been handled. Frames sent beyond the buffer are lost, so the host keeps at most 8 waiting for their reply. Replies the device still owes when the port closes arrive after it opens again; replies already received but unread are gone with the close.
 
 A reply comes once the device has handled its frame and every frame queued before it. A `34` frame is handled when its packets have gone out, so the wait for a reply grows with the repeat counts queued ahead of it ([section 6.5.1](#651-the-head)). A host that sends one frame for each reply it receives keeps the queue full without overrunning it.

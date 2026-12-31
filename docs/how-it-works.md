@@ -46,6 +46,10 @@ The session is a plain record, not a class: a class loaded again after an edit b
 
 New to PowerShell? It writes its operators as words: `-eq` is `==`, `-ne` is `!=`, `-lt`, `-le`, `-gt` and `-ge` are `<`, `<=`, `>` and `>=`, `-and` and `-or` are `&&` and `||`, `-band`, `-bor` and `-bxor` are `&`, `|` and `^`, `-shl` and `-shr` are `<<` and `>>`. `%` is the remainder, `a..b` a range, and `-f` fills `{0}`, `{1}` in a string with its values. Variable names ignore case.
 
+## C library
+
+[`libraries/c/`](../libraries/c/README.md) implements the same protocol in C99, for programs in other languages, and its tests replay the same exchanges. It opens no port and waits for nothing: the program runs a loop that writes what the library hands it and hands back what arrives. Unlike the scripts, it holds the CV sequences of [`procedures.md`](procedures.md) itself; it refuses a packet with a repeat count of 0 or with more than 16 bytes; and its wait for a reply grows with the repeat counts queued ahead of it ([`protocol.md`, section 5](protocol.md#5-data-link)), where the scripts wait 3 s.
+
 ## Tools
 
 The [tools](tools.md) turn the routines into commands. Each command opens the port, does its job and closes it, so the track stays as the job left it. They call no routine but `Invoke-LokProgrammer`, and they build the DCC packets. [`Set-DccTrack`](../tools/Set-DccTrack.ps1) switches the main track. [`Set-DccDecoder`](../tools/Set-DccDecoder.ps1) has one branch per packet format, multi-function and accessory, and hands both to `-MainPacket`; its third branch writes CVs. That branch and [`Get-DccDecoder`](../tools/Get-DccDecoder.ps1) hold the service-mode sequence. The showcase [`Test-DccDecoder`](../tools/Test-DccDecoder.ps1) is built from `Set-DccTrack` and `Set-DccDecoder` alone.

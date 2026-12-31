@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # A control: this file is wrong on purpose, and its replay must fail. The host waits for replies owed from before, and the file does not say that none come.
-source written
+source derived
 
 request open
 > 7F 7F 01 00 02 00 81

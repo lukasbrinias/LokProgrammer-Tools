@@ -34,8 +34,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-public class LokSimDevice
-{
+public class LokSimDevice {
     // The decoder: CV 1 to 256, and pages of CV 257 to 512 behind CV 31 and 32.
     public Dictionary<int, byte> Cv = new Dictionary<int, byte>();
     public Dictionary<string, Dictionary<int, byte>> Pages = new Dictionary<string, Dictionary<int, byte>>();
@@ -90,15 +89,13 @@ public class LokSimDevice
     LokSimPort port;
     public bool PortOpen { get { return port != null && !port.Closed; } }
 
-    public LokSimDevice()
-    {
+    public LokSimDevice() {
         for (int n = 1; n <= 256; n++) { Cv[n] = (byte)(n * 7 % 251); }
 
         Cv[1] = 3; Cv[7] = 105; Cv[8] = 151; Cv[15] = 0; Cv[16] = 0; Cv[17] = 195; Cv[18] = 232; Cv[19] = 0; Cv[20] = 0;
         Cv[29] = 14; Cv[31] = 16; Cv[32] = 0;
 
-        for (int page = 0; page <= 1; page++)
-        {
+        for (int page = 0; page <= 1; page++) {
             Dictionary<int, byte> cvs = new Dictionary<int, byte>();
 
             for (int n = 257; n <= 512; n++) { cvs[n] = (byte)((n + page * 3) % 253); }
@@ -110,16 +107,14 @@ public class LokSimDevice
     }
 
     // One opening at a time, as a serial port allows.
-    public LokSimPort Open()
-    {
+    public LokSimPort Open() {
         if (PortOpen) { Report("the port was opened while it was open"); }
         Opens++;
         port = new LokSimPort(this);
         return port;
     }
 
-    public void Report(string problem)
-    {
+    public void Report(string problem) {
         // Empty as well as null: PowerShell stores a $null as an empty string, and a cleared Fault must record again.
         if (String.IsNullOrEmpty(Fault)) { Fault = problem; }
         throw new InvalidOperationException(problem);
@@ -128,12 +123,10 @@ public class LokSimDevice
     public static string Hex(byte[] bytes) { return BitConverter.ToString(bytes).Replace('-', ' '); }
 
     // Carries out one frame's payload; returns the reply's: status, result, data (protocol.md, section 6).
-    public byte[] Execute(byte[] p)
-    {
+    public byte[] Execute(byte[] p) {
         if (p.Length == 0) { Report("an empty frame"); }
 
-        switch (p[0])
-        {
+        switch (p[0]) {
             case 0x02: return Query(p);
             case 0x10: return Track(p);
             case 0x14: return Detection(p);
@@ -143,13 +136,11 @@ public class LokSimDevice
     }
 
     // After a frame's reply is queued: the hold for interruption tests.
-    public void AfterExecute()
-    {
+    public void AfterExecute() {
         if (HoldAt > 0 && Sent.Count == HoldAt) { HoldAt = 0; hold = true; }
         if (HoldAtFrame > 0 && Frames == HoldAtFrame) { HoldAtFrame = 0; hold = true; }
 
-        if (hold)
-        {
+        if (hold) {
             hold = false;
             Held.Set();
             Release.WaitOne(20000);
@@ -158,8 +149,7 @@ public class LokSimDevice
 
     // Section 6.2. Bit 04 is clear on an empty main track (unknowns.md, section 2.1). 0D has not been seen: it is
     // here so that a test finds code that compares the whole byte instead of its bits.
-    byte Status()
-    {
+    byte Status() {
         if (Mode == 0) { return 0x05; }
         if (Tripped) { return (byte)(Present ? 0x0D : 0x09); }
         if (Mode == 1 && !Present) { return (byte)(packetSent ? 0x03 : 0x01); }
@@ -168,20 +158,17 @@ public class LokSimDevice
 
     byte[] Reply(byte result) { return new byte[] { Status(), result }; }
 
-    byte[] Query(byte[] p)
-    {
+    byte[] Query(byte[] p) {
         if (p.Length != 2 || p[1] > 8) { return Reply(0x03); }
 
         return new byte[] { Status(), 0x00, (byte)(p[1] == 0 ? 0x97 : 0x00), 0x00, 0x00, 0x00 };
     }
 
     // Section 6.3.3.
-    byte[] Track(byte[] p)
-    {
+    byte[] Track(byte[] p) {
         if (p.Length != 5) { return Reply(0x03); }
 
-        if (p[1] == 0 && p[2] == 0 && p[3] == 0 && p[4] == 0)
-        {
+        if (p[1] == 0 && p[2] == 0 && p[3] == 0 && p[4] == 0) {
             if (Mode != 0) { stoppedAt = Clock; }
             Mode = 0; Tripped = false; AckDetection = false; packetSent = false; moving = false; overloaded = 0; Repeating = null;
             offAt = Clock;
@@ -199,22 +186,19 @@ public class LokSimDevice
     }
 
     // Section 6.3.4.
-    byte[] Detection(byte[] p)
-    {
+    byte[] Detection(byte[] p) {
         if (Hex(p) != "14 01 0C 05") { Report("an unknown 14: " + Hex(p)); }
         AckDetection = true;
         return Reply(0x00);
     }
 
     // Section 6.5.
-    byte[] Packet(byte[] p)
-    {
+    byte[] Packet(byte[] p) {
         if (p.Length < 10) { Report("a 34 without a packet: " + Hex(p)); }
 
         byte mode = p[4];
 
-        if ((mode != 1 && mode != 2) || p[1] != 0x3A || p[2] != (mode == 1 ? 0x74 : 0x64) || p[3] != (mode == 1 ? 0x14 : 0x12))
-        {
+        if ((mode != 1 && mode != 2) || p[1] != 0x3A || p[2] != (mode == 1 ? 0x74 : 0x64) || p[3] != (mode == 1 ? 0x14 : 0x12)) {
             Report("unknown 34 settings: " + Hex(p));
         }
 
@@ -232,23 +216,19 @@ public class LokSimDevice
         return mode == 1 ? Main(p[5], p[6], packet) : Service(p[6], packet);
     }
 
-    byte[] Refused(byte window)
-    {
+    byte[] Refused(byte window) {
         return window == 0 ? Reply(0x04) : new byte[] { Status(), 0x04, 0x00 };
     }
 
-    byte[] Main(byte repeat, byte window, byte[] packet)
-    {
+    byte[] Main(byte repeat, byte window, byte[] packet) {
         // The load: a decoder at rest, or driving after a speed packet with a step (2 to 127, RCN-212).
         int at = packet[0] >= 0xC0 && packet[0] <= 0xE7 ? 2 : 1;
 
-        if (packet[0] != 0xFF && (packet[0] < 0x80 || packet[0] >= 0xC0) && packet.Length > at + 2 && packet[at] == 0x3F)
-        {
+        if (packet[0] != 0xFF && (packet[0] < 0x80 || packet[0] >= 0xC0) && packet.Length > at + 2 && packet[at] == 0x3F) {
             moving = (packet[at + 1] & 0x7F) >= 2;
         }
 
-        if (Limit < (moving ? MotorLoad : IdleLoad))
-        {
+        if (Limit < (moving ? MotorLoad : IdleLoad)) {
             if (overloaded >= TripAfter) { Tripped = true; Repeating = null; return Refused(window); }
             overloaded++;
         }
@@ -259,8 +239,7 @@ public class LokSimDevice
         return window == 0 ? Reply(0x00) : new byte[] { Status(), 0x00, 0x00 };
     }
 
-    byte[] Service(byte window, byte[] packet)
-    {
+    byte[] Service(byte window, byte[] packet) {
         packetSent = true;
         bool ack = false;
 
@@ -272,8 +251,7 @@ public class LokSimDevice
     }
 
     // A direct-mode command, 0111 CCAA: verify byte (01), verify bit (10) or write byte (11).
-    bool Command(byte[] packet)
-    {
+    bool Command(byte[] packet) {
         int kind = (packet[0] >> 2) & 3;
         int cv = (((packet[0] & 3) << 8) | packet[1]) + 1;
         byte data = packet[2];
@@ -292,8 +270,7 @@ public class LokSimDevice
 
         if (kind == 1) { return value == data; }
 
-        if (kind == 2)
-        {
+        if (kind == 2) {
             if ((data & 0xF0) != 0xE0) { Report("a bit write is not simulated"); }
             return ((value >> (data & 7)) & 1) == ((data >> 3) & 1);
         }
@@ -305,8 +282,7 @@ public class LokSimDevice
         if (ReadOnly.Contains(cv)) { return false; }
 
         // CV 7 and 8 keep their value; writing 8 to CV 8 resets the decoder.
-        if (store == Cv && (index == 7 || index == 8))
-        {
+        if (store == Cv && (index == 7 || index == 8)) {
             if (index == 8 && data == 8) { Cv = new Dictionary<int, byte>(factory); }
             return true;
         }
@@ -319,8 +295,7 @@ public class LokSimDevice
     }
 
     // Where a CV lives: CV 1 to 256, or a page of CV 257 to 512 chosen by CV 31 and 32. Page 0/0 is CV 1 to 256 again.
-    bool Find(int cv, out Dictionary<int, byte> store, out int index)
-    {
+    bool Find(int cv, out Dictionary<int, byte> store, out int index) {
         store = Cv;
         index = cv;
 
@@ -334,8 +309,7 @@ public class LokSimDevice
 }
 
 // One opening of the port: the replies wait here until read, and are gone with the close.
-public class LokSimPort
-{
+public class LokSimPort {
     public int ReadTimeout = 3000;
     public bool Closed;
     LokSimDevice device;
@@ -343,14 +317,12 @@ public class LokSimPort
 
     public LokSimPort(LokSimDevice owner) { device = owner; }
 
-    public void Write(byte[] buffer, int offset, int count)
-    {
+    public void Write(byte[] buffer, int offset, int count) {
         if (Closed) { device.Report("written to a closed port"); }
 
         device.Frames++;
 
-        if (device.UnplugAfter >= 0 && device.Frames > device.UnplugAfter)
-        {
+        if (device.UnplugAfter >= 0 && device.Frames > device.UnplugAfter) {
             throw new System.IO.IOException("The device is unplugged (frame " + device.Frames + ").");
         }
 
@@ -358,15 +330,13 @@ public class LokSimPort
         if (device.TornAt > 0 && device.Frames == device.TornAt) { device.Torn = true; return; }
 
         // Send-LokFrame writes one frame per call: 7F 7F 01, sequence, payload, 81.
-        if (count < 6 || buffer[offset] != 0x7F || buffer[offset + 1] != 0x7F || buffer[offset + 2] != 0x01 || buffer[offset + count - 1] != 0x81)
-        {
+        if (count < 6 || buffer[offset] != 0x7F || buffer[offset + 1] != 0x7F || buffer[offset + 2] != 0x01 || buffer[offset + count - 1] != 0x81) {
             device.Report("not a frame from the host");
         }
 
         List<byte> payload = new List<byte>();
 
-        for (int i = offset + 4; i < offset + count - 1; i++)
-        {
+        for (int i = offset + 4; i < offset + count - 1; i++) {
             if (buffer[i] == 0x80) { i++; }
             else if (buffer[i] == 0x7F || buffer[i] == 0x81) { device.Report("an unescaped 7F or 81"); }
 
@@ -377,12 +347,10 @@ public class LokSimPort
         device.AfterExecute();
     }
 
-    void Answer(byte sequence, byte[] reply)
-    {
+    void Answer(byte sequence, byte[] reply) {
         input.Enqueue(0x7F); input.Enqueue(0x7F); input.Enqueue(0x02); input.Enqueue(sequence);
 
-        foreach (byte b in reply)
-        {
+        foreach (byte b in reply) {
             if (b >= 0x7F && b <= 0x81) { input.Enqueue(0x80); }
             input.Enqueue(b);
         }
@@ -390,15 +358,13 @@ public class LokSimPort
         input.Enqueue(0x81);
     }
 
-    public int ReadByte()
-    {
+    public int ReadByte() {
         if (Closed) { device.Report("read from a closed port"); }
         if (input.Count == 0) { throw new TimeoutException("Nothing arrived."); }
         return input.Dequeue();
     }
 
-    public void Close()
-    {
+    public void Close() {
         Closed = true;
         if (device.CloseFails) { throw new System.IO.IOException("The port did not close."); }
     }
@@ -513,8 +479,7 @@ using System.Management.Automation;
 using System.Management.Automation.Host;
 using System.Security;
 
-public class LokTestHost : PSHost
-{
+public class LokTestHost : PSHost {
     Guid id = Guid.NewGuid();
     public LokTestUI Answers = new LokTestUI();
 
@@ -531,15 +496,13 @@ public class LokTestHost : PSHost
     public override void SetShouldExit(int exitCode) { }
 }
 
-public class LokTestUI : PSHostUserInterface
-{
+public class LokTestUI : PSHostUserInterface {
     // ShouldProcess offers Yes (0), Yes to All, No (2), No to All and Suspend.
     public int Choice;
     public List<string> Questions = new List<string>();
     public List<string> Lines = new List<string>();
 
-    public override int PromptForChoice(string caption, string message, Collection<ChoiceDescription> choices, int defaultChoice)
-    {
+    public override int PromptForChoice(string caption, string message, Collection<ChoiceDescription> choices, int defaultChoice) {
         Questions.Add(message);
         return Choice;
     }

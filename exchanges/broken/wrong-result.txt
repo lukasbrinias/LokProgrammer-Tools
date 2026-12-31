@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # A control: this file is wrong on purpose, and its replay must fail.
-source written
+source derived
 
 request dcc programming 5 1 74 07 4E 3D
 > 7F 7F 01 00 34 3A 64 12 02 05 01 74 07 4E 3D 81

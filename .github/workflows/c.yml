@@ -1,0 +1,33 @@
+# Builds the C library and lok-check, and runs its tests, on Windows and Linux.
+name: C library
+
+on:
+  push:
+    paths:
+      - libraries/c/**
+      - exchanges/**
+      - .github/workflows/c.yml
+  pull_request:
+    paths:
+      - libraries/c/**
+      - exchanges/**
+      - .github/workflows/c.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, config: Release, sanitize: 'OFF' }
+          - { os: ubuntu-latest, config: Release, sanitize: 'OFF' }
+          - { os: ubuntu-latest, config: Debug, sanitize: 'ON' }   # with ASan and UBSan
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S libraries/c -B build -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DLOK_SANITIZE=${{ matrix.sanitize }} -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+      - run: cmake --build build --config ${{ matrix.config }}
+      - run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure

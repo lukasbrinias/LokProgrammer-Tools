@@ -3,7 +3,7 @@
     Replays the exchange files against the PowerShell reference. Needs no LokProgrammer.
 
 .DESCRIPTION
-    Each .txt file in this folder is replayed against a stand-in for the serial port, which checks every byte sent and answers with the file's.
+    Each .txt file in this folder is replayed against a stand-in for the serial port, which checks every byte sent and answers with the file's. A wait with Start-Sleep must be a silence in the file.
     Each file in broken/ must fail. The file format is in README.md.
 
     Two more checks: -WhatIf must open no port, and an error at the prompt must stop a routine instead of repeating forever.
@@ -30,8 +30,7 @@ if (-not ('LokExchangePort' -as [type])) {
 using System;
 using System.Collections.Generic;
 
-public class LokExchangePort
-{
+public class LokExchangePort {
     // The file's steps: '>' for bytes the host sends, '<' for bytes the device answers, 's' for a silence.
     public List<char> Kinds = new List<char>();
     public List<byte[]> Bytes = new List<byte[]>();
@@ -43,17 +42,18 @@ public class LokExchangePort
     public string Mismatch;
     int step, position;
 
+    // The port of the file being replayed, for the stand-in of Start-Sleep.
+    public static LokExchangePort Current;
+
     public void Add(char kind, byte[] bytes, int ms, int line) { Kinds.Add(kind); Bytes.Add(bytes); Ms.Add(ms); Lines.Add(line); }
 
     public bool Finished { get { return step == Kinds.Count; } }
     public string Where { get { return Finished ? "the end" : "line " + Lines[step]; } }
 
-    public void Write(byte[] buffer, int offset, int count)
-    {
+    public void Write(byte[] buffer, int offset, int count) {
         string sent = BitConverter.ToString(buffer, offset, count).Replace('-', ' ');
 
-        if (Finished || Kinds[step] != '>' || BitConverter.ToString(Bytes[step]).Replace('-', ' ') != sent)
-        {
+        if (Finished || Kinds[step] != '>' || BitConverter.ToString(Bytes[step]).Replace('-', ' ') != sent) {
             if (Mismatch == null) { Mismatch = Where + ": sent " + sent; }
             throw new InvalidOperationException(Mismatch);
         }
@@ -62,12 +62,9 @@ public class LokExchangePort
     }
 
     // A real port waits for its timeout; this one only counts the time off the file's silence.
-    public int ReadByte()
-    {
-        if (!Finished && Kinds[step] == 's')
-        {
-            if (ReadTimeout <= Ms[step])
-            {
+    public int ReadByte() {
+        if (!Finished && Kinds[step] == 's') {
+            if (ReadTimeout <= Ms[step]) {
                 Ms[step] -= ReadTimeout;
                 if (Ms[step] == 0) { step++; }
                 throw new TimeoutException("Nothing arrived.");
@@ -77,8 +74,7 @@ public class LokExchangePort
             step++;
         }
 
-        if (Finished || Kinds[step] != '<')
-        {
+        if (Finished || Kinds[step] != '<') {
             if (Mismatch == null) { Mismatch = Where + ": waited " + ReadTimeout + " ms for bytes the file does not have"; }
             throw new TimeoutException(Mismatch);
         }
@@ -90,9 +86,23 @@ public class LokExchangePort
         return b;
     }
 
+    // A tool's own wait, with no read: the file writes it as a silence.
+    public void Sleep(int ms) {
+        if (!Finished && Kinds[step] == 's' && ms >= Ms[step]) { step++; return; }
+        if (Mismatch == null) { Mismatch = Where + ": slept " + ms + " ms, which the file has no silence for"; }
+        throw new InvalidOperationException(Mismatch);
+    }
+
     public void Close() { Closed = true; }
 }
 '@
+}
+
+# The tools wait for the track. The stand-in counts that wait off the file's silence.
+function Start-Sleep {
+    param($Seconds, $Milliseconds)
+
+    [LokExchangePort]::Current.Sleep([int] (1000 * $Seconds + $Milliseconds))
 }
 
 # Reads one exchange file: its requests, and the port that plays its bytes.
@@ -250,6 +260,7 @@ function Test-Exchange {
 
     $exchange = Read-Exchange $Path
     $port = $exchange.Port
+    [LokExchangePort]::Current = $port
 
     # The tools open their port themselves: hand them this one, inside the module.
     & (Get-Module LokProgrammer) { param($Port) $script:TestPort = $Port } $port

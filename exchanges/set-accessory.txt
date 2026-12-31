@@ -1,6 +1,8 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # Set-DccDecoder.ps1 -Accessory: "activate" 28 times, then "deactivate" 4 times, in one call. RCN-213, section 2.1, and table 1,
 # the linear column.
-source written
+source derived
 
 # User address 1 is DCC address 4.
 request set-accessory 1 straight

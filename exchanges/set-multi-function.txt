@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # Set-DccDecoder.ps1 -MultiFunction: addresses as RCN-211, sections 1.2 and 3; speed and functions as RCN-212, sections 2.2.2 and 2.3.
-source written
+source derived
 
 # A short address, stopped and forward: the speed packet alone.
 request set-multi-function 3 0

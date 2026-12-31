@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # Main-track packets with Invoke-LokProgrammer -MainPacket: protocol.md, sections 5, 6.2 and 6.5.
-source written
+source derived
 
 # Idles and a stop for address 3: both frames go out before the first reply is read, and the 80 as 80 80.
 request main-packet 20 FF 00 FF, 4 03 3F 80 BC

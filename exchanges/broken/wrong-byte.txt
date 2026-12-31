@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # A control: this file is wrong on purpose, and its replay must fail.
-source written
+source derived
 
 request track off
 > 7F 7F 01 00 10 00 00 00 01 81

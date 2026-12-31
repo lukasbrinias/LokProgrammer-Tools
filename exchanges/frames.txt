@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # Framing: protocol.md, section 5.
-source written
+source derived
 
 # Escaped bytes in the first two answers, a stray 7F before the third, the end of a cut-off frame before the fourth, a bare 7F in the fifth.
 request query

@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Lukas Brinias
+# SPDX-License-Identifier: MIT
 # Replies that lack their data. The protocol has none, and no device was seen sending one: each must end in an error, not in a value.
-source written
+source derived
 
 # No acknowledgement byte, though the first frame listens for one.
 request dcc programming 5 1 74 07 4E 3D, 3 0 00 00 00
@@ -24,6 +26,7 @@ silence 250
 # Off, the programming track at 400 mA, acknowledgement detection, 28 resets.
 > 7F 7F 01 01 10 00 00 00 00 81
 < 7F 7F 02 01 05 00 81
+silence 1000
 > 7F 7F 01 02 10 02 00 28 19 81
 < 7F 7F 02 02 05 00 81
 > 7F 7F 01 03 14 01 0C 05 81
